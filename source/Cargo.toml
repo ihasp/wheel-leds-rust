@@ -3,9 +3,7 @@ name = "gwheel-leds-rust"
 version = "1.0.0"
 edition = "2024"
 
-[build]
-target-dir = "source/target"
-
 [dependencies]
 hidapi = "2.6.6"
 byteorder = "1.5"
+velopack="1.2.0"

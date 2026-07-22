@@ -1,8 +1,9 @@
 use byteorder::{LittleEndian, ReadBytesExt};
 use hidapi::{HidApi, HidDevice};
-use std::io::Cursor;
+use std::io::{self, Cursor};
 use std::net::UdpSocket;
 use std::time::{Duration, Instant};
+use velopack::*;
 
 const LISTEN_ADDR: &str = "0.0.0.0:5300";
 const LED_THRESHOLDS: [f32; 5] = [0.55, 0.68, 0.78, 0.87, 0.94];
@@ -110,9 +111,36 @@ fn rpm_to_mask(current: f32, idle: f32, maximum: f32, start_time: Instant) -> u8
     return mask;
 }
 
+fn wait_for_exit() {
+    println!("\nPress Enter to exit...");
+    let mut input = String::new();
+    let _ = io::stdin().read_line(&mut input);
+}
+
 fn main() -> Result<(), Box<dyn std::error::Error>> {
-    let api = HidApi::new()?;
-    let wheel = find_wheel(&api).ok_or("No supported steering wheel found.")?;
+    VelopackApp::build().run();
+
+    let api = match HidApi::new() {
+        Ok(api) => api,
+        Err(err) => {
+            eprintln!("\nError initializing HID API: {}", err);
+            println!(
+                "Please check your device drivers, connect your steering wheel, and restart the app."
+            );
+            wait_for_exit();
+            return Ok(());
+        }
+    };
+
+    let wheel = match find_wheel(&api) {
+        Some(wheel) => wheel,
+        None => {
+            eprintln!("\nError: Steering wheel was not found or is disconnected.");
+            println!("Connect your steering wheel and restart the app.");
+            wait_for_exit();
+            return Ok(());
+        }
+    };
 
     println!("Connected to {} wheel", wheel.name);
 
@@ -161,10 +189,17 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             if mask != last_mask {
                 let payload = create_payload(mask, wheel.size);
 
-                if wheel.use_feature {
-                    let _ = wheel.device.send_feature_report(&payload);
+                let is_err = if wheel.use_feature {
+                    wheel.device.send_feature_report(&payload).is_err()
                 } else {
-                    let _ = wheel.device.write(&payload);
+                    wheel.device.write(&payload).is_err()
+                };
+
+                if is_err {
+                    eprintln!("\nError: Steering wheel was disconnected.");
+                    println!("Connect your steering wheel and restart the app.");
+                    wait_for_exit();
+                    return Ok(());
                 }
 
                 last_mask = mask;
