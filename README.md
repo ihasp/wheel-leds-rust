@@ -11,7 +11,8 @@ Drives the shift-light LEDs on a Logitech **G29 / G920 / G923** wheel from **For
 
 ## Setup
 
-- just run the .exe
+- connect the wheel
+- run the exe after setup
 
 - In Forza, enable telemetry:
   - **Settings → HUD and Gameplay → Data Out**

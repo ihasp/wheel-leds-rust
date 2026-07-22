@@ -124,9 +124,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         Ok(api) => api,
         Err(err) => {
             eprintln!("\nError initializing HID API: {}", err);
-            println!(
-                "Please check your device drivers, connect your steering wheel, and restart the app."
-            );
+            println!("Check if your steering wheel is connected, and restart the app.");
             wait_for_exit();
             return Ok(());
         }
